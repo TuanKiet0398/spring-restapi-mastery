@@ -17,6 +17,7 @@
 - ✅ Operations: request logging, CORS, auth rate limit, expired refresh-token cleanup job
 - ✅ Flyway migrations V1 and V2; Hibernate only validates the schema
 - ✅ 2026-12-23: fixed the broken import in AuthController, committed the code by feature, README synced with the code
+- ✅ 2026-12-23: removed default secrets; `DB_PASSWORD`, `JWT_SECRET` and `SEED_PASSWORD` come from the environment
 
 ## In Progress
 
@@ -27,7 +28,6 @@ _None._
 - **[P1]** Endpoints with no permission row are open to any logged-in user; with public registration, an unseeded
   database is fully exposed. Documented as a design trade-off; denying by default is recommended.
 - **[P1]** Changing a user's password does not revoke their refresh tokens (valid for up to 3 days, renewable).
-- **[P2]** `application.yml` holds a default JWT secret; running without the `prod` profile signs with a known key.
 - **[P3]** `API_SPEC.md` does not document the 429 response of login, register and refresh.
 
 ## Warnings
@@ -43,8 +43,7 @@ _None._
 1. **[P1]** Run the full test suite on JDK 21 with MySQL
 2. **[P1]** Deny requests to endpoints that have no permission row (keep `/auth/me` open to logged-in users)
 3. **[P1]** Revoke refresh tokens when a password changes
-4. **[P2]** Remove the default JWT secret from `application.yml`
-5. **[P3]** Document 429 in `API_SPEC.md`
+4. **[P3]** Document 429 in `API_SPEC.md`
 
 ## Milestones
 

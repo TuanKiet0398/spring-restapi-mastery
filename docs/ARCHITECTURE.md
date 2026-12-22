@@ -278,7 +278,7 @@ Authorization rules:
   memory, so the limit is per instance.
 - Browsers may call the API only from `app.cors.allowed-origins` (`config/CorsConfig`), with credentials so the
   `refresh_token` cookie works cross-origin.
-- In the `prod` profile `jwt.secret` has no default and `JwtConfig` rejects secrets shorter than 32 bytes, so a
+- `jwt.secret` has no default in any profile and `JwtConfig` rejects secrets shorter than 32 bytes, so a
   missing or weak key stops the application instead of signing tokens with a known value.
 - Role names are unique (database constraint and service check), because authorization matches roles by name.
 - Role → permission data drives access, so an administrator changes access through the role API without a deploy.

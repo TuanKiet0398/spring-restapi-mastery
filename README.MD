@@ -100,7 +100,8 @@ docker run -d --name springboot-mysql \
 
 ### 2. Configure
 
-Export the database password and a JWT secret (see [Configuration](#configuration)):
+Export the database password and a JWT secret; neither has a default, so the application does not start without them
+(see [Configuration](#configuration)):
 
 ```bash
 export DB_PASSWORD=<app-password>
@@ -108,7 +109,8 @@ export JWT_SECRET=<random string of at least 32 bytes>
 export JWT_COOKIE_SECURE=false   # only for plain-HTTP local development
 ```
 
-**Seed the database on the first start:** set `app.seed-data: true` in
+**Seed the database on the first start:** export `SEED_PASSWORD` (at least 8 characters, used by every seeded account)
+and set `app.seed-data: true` in
 [application.yml](src/main/resources/application.yml). It creates the permissions, the roles (`SUPER_ADMIN`, `HR`,
 `MANAGER`, `USER`), sample companies and one account per role. The seeder runs only while the `users` table is empty; the
 accounts it creates are defined in [DatabaseSeeder](src/main/java/com/spring/springrestwithai/config/DatabaseSeeder.java).
@@ -152,14 +154,15 @@ Defaults live in [application.yml](src/main/resources/application.yml); the test
 |----------------------|--------------------------------|---------------------------------------------|-------------------------------------------|
 | `DB_URL`             | `spring.datasource.url`        | JDBC URL                                    | `localhost:3307/springboot`               |
 | `DB_USERNAME`        | `spring.datasource.username`   | Database user                               | `springboot`                              |
-| `DB_PASSWORD`        | `spring.datasource.password`   | Database password                           | development value                         |
-| `JWT_SECRET`         | `jwt.secret`                   | HS256 signing key, at least 32 bytes        | development value; **required in `prod`** (no default, startup fails without it) |
+| `DB_PASSWORD`        | `spring.datasource.password`   | Database password                           | none, required                            |
+| `JWT_SECRET`         | `jwt.secret`                   | HS256 signing key, at least 32 bytes        | none, required (startup fails without it) |
 | `JWT_COOKIE_SECURE`  | `jwt.cookie-secure`            | `Secure` flag on the `refresh_token` cookie | `true`                                    |
 | `UPLOAD_BASE_DIR`    | `app.upload.base-dir`          | Upload root directory                       | `uploads` (relative)                      |
 | –                    | `jwt.access-token-expiration`  | Access-token lifetime, seconds              | `900`                                     |
 | –                    | `jwt.refresh-token-expiration` | Refresh-token lifetime, seconds             | `259200`                                  |
 | –                    | `app.upload.*`                 | Size limit, allowed extensions and folders  | 5 MB, images, `avatars` / `logos`         |
 | –                    | `app.seed-data`                | Seed sample data on an empty database       | `false`                                   |
+| `SEED_PASSWORD`      | `app.seed-password`            | Password of the seeded accounts, at least 8 characters | none, required when seeding |
 | `SPRING_PROFILES_ACTIVE` | –                          | `prod`: JSON (ECS) logs on console and file, no SQL logging | none (readable console logs, SQL at `DEBUG`) |
 | `LOG_FILE`           | `logging.file.name`            | Log file path in the `prod` profile         | `logs/app.log`                            |
 | `CORS_ALLOWED_ORIGINS` | `app.cors.allowed-origins`   | Browser origins allowed to call the API (comma-separated) | `http://localhost:3000,http://localhost:5173` |
@@ -232,7 +235,7 @@ Each feature package contains a `CONTEXT.md` with its business rules and non-obv
     GRANT ALL PRIVILEGES ON hr_test.* TO 'springboot'@'%';"
   ```
 
-  Set `TEST_DB_PASSWORD` to the app password. `TEST_DB_URL` and `TEST_DB_USERNAME` point the tests at another server.
+  Export `TEST_DB_PASSWORD` with the app password (no default). `TEST_DB_URL` and `TEST_DB_USERNAME` point the tests at another server.
 
 ## Running in Production
 
@@ -249,7 +252,6 @@ export UPLOAD_BASE_DIR=<absolute-path>
 java -jar target/spring-rest-with-ai-0.0.1-SNAPSHOT.jar
 ```
 
-- Always set `DB_PASSWORD`: unlike `JWT_SECRET`, it falls back to the development value when missing.
 - Swagger UI and the OpenAPI document are disabled in the `prod` profile.
 - Create the permissions and roles before opening the API to users (see the warning in [Configure](#2-configure)).
 
