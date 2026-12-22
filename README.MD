@@ -18,6 +18,7 @@ database-driven role-based authorization and image upload.
 - [API Overview](#api-overview)
 - [Project Structure](#project-structure)
 - [Testing](#testing)
+- [Running in Production](#running-in-production)
 - [Troubleshooting](#troubleshooting)
 - [Documentation](#documentation)
 
@@ -107,9 +108,14 @@ export JWT_SECRET=<random string of at least 32 bytes>
 export JWT_COOKIE_SECURE=false   # only for plain-HTTP local development
 ```
 
-To load sample data on the first start, set `app.seed-data: true` in
-[application.yml](src/main/resources/application.yml). The seeder runs only while the `users` table is empty; the
+**Seed the database on the first start:** set `app.seed-data: true` in
+[application.yml](src/main/resources/application.yml). It creates the permissions, the roles (`SUPER_ADMIN`, `HR`,
+`MANAGER`, `USER`), sample companies and one account per role. The seeder runs only while the `users` table is empty; the
 accounts it creates are defined in [DatabaseSeeder](src/main/java/com/spring/springrestwithai/config/DatabaseSeeder.java).
+
+> **Warning:** an endpoint with no matching row in `permissions` is open to every logged-in user, and registration is
+> public. On an unseeded database anyone can register and then manage users, roles and companies. Do not expose the
+> API before the permissions exist.
 
 ### 3. Run
 
@@ -180,17 +186,23 @@ Base path `/api/v1`. Full contract with request and response bodies: **[docs/API
 
 Status codes: `401` for a missing, invalid or expired access token or bad credentials; `403` when the caller is
 authenticated but none of their roles holds the endpoint's permission; `409` for a duplicate, a row still
-referenced by others, or a concurrent update of the same record. Every response uses the envelope
+referenced by others, or a concurrent update of the same record; `429` with `Retry-After` when an IP exceeds the
+login/register/refresh rate limit. Every response uses the envelope
 `{ statusCode, message, data | error, details }`.
+
+List endpoints (`GET /users`, `/companies`, `/roles`, `/permissions`) are paginated: `page` (from 1, default 1),
+`size` (1 to 100, default 10) and `sort` (`field,asc|desc`, default `id,asc`). `data` contains
+`meta { page, pageSize, pages, total }` and `result`.
 
 ## Project Structure
 
 ```
-src/main/java/vn/hoidanit/springrestwithai/
-├── config/         security chain, JWT, upload serving, OpenAPI, seeder
-├── security/       user loading for login, per-request permission check
+src/main/java/com/spring/springrestwithai/
+├── config/         security chain, JWT, CORS, scheduling, upload serving, OpenAPI, seeder
+├── security/       user loading for login, per-request permission check, auth rate limit
+├── logging/        request id, access log, user id in log lines
 ├── exception/      custom exceptions and GlobalExceptionHandler
-├── dto/            ApiResponse envelope
+├── dto/            ApiResponse envelope, PageResponse for lists
 └── feature/
     ├── auth/       login, register, refresh, logout, me; token issuing
     ├── user/       user CRUD
@@ -212,7 +224,34 @@ Each feature package contains a `CONTEXT.md` with its business rules and non-obv
 - Controller tests use `@WebMvcTest` with the real security configuration and mocked services.
 - Integration tests (`*IntegrationTest`, `SpringRestWithAiApplicationTests`) start the full context with the `test`
   profile against the MySQL database `hr_test` (never H2). Flyway builds its schema; tests remove the rows they create.
-  Create the empty database once and grant the app user access to it, or point `TEST_DB_URL` elsewhere.
+  Create the empty database once and grant the app user access to it:
+
+  ```bash
+  docker exec -it springboot-mysql mysql -uroot -p -e "
+    CREATE DATABASE hr_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    GRANT ALL PRIVILEGES ON hr_test.* TO 'springboot'@'%';"
+  ```
+
+  Set `TEST_DB_PASSWORD` to the app password. `TEST_DB_URL` and `TEST_DB_USERNAME` point the tests at another server.
+
+## Running in Production
+
+`package` also runs the tests, so `hr_test` must be available (or add `-DskipTests` if they already ran).
+
+```bash
+./mvnw clean package
+
+export SPRING_PROFILES_ACTIVE=prod
+export DB_URL=<jdbc-url> DB_USERNAME=<user> DB_PASSWORD=<password>
+export JWT_SECRET=<random string of at least 32 bytes>
+export CORS_ALLOWED_ORIGINS=<frontend-origin>
+export UPLOAD_BASE_DIR=<absolute-path>
+java -jar target/spring-rest-with-ai-0.0.1-SNAPSHOT.jar
+```
+
+- Always set `DB_PASSWORD`: unlike `JWT_SECRET`, it falls back to the development value when missing.
+- Swagger UI and the OpenAPI document are disabled in the `prod` profile.
+- Create the permissions and roles before opening the API to users (see the warning in [Configure](#2-configure)).
 
 ## Troubleshooting
 
