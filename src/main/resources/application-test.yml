@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: hoidanit-spring-rest-with-ai
+  datasource:
+    url: ${TEST_DB_URL:jdbc:mysql://localhost:3307/hr_test?allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${TEST_DB_USERNAME:springboot}
+    password: ${TEST_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate   # schema built by Flyway migrations
+
+jwt:
+  access-token-expiration: 900        # 15 minutes, in seconds
+  refresh-token-expiration: 259200    # 3 days, in seconds
+  cookie-secure: ${JWT_COOKIE_SECURE:true}
+
+app:
+  seed-data: false
